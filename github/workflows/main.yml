@@ -1,0 +1,44 @@
+name: CI/CD Pipeline for Static Site
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USER }}
+  DOCKER_HUB_TOKEN: ${{ secrets.DOCKER_HUB_TOKEN }}
+  IMAGE_NAME: MatthewStar/static-website
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ env.DOCKER_HUB_USERNAME }}
+          password: ${{ env.DOCKER_HUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE_NAME }}:latest, ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+          deploy:
+            needs: build-and-push
+            runs-on: self-hosted
+            steps:
+              - name: Stop and remove old container
+                run: |
+                  docker stop static-site-container || true
+                  docker rm static-site-container || true
+
+              - name: Run new container
+                run: |
+                  docker run -d -p 8080:80 --name static-site-container --restart unless-stopped ${{ env.IMAGE_NAME }}:latest
