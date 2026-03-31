@@ -41,4 +41,4 @@ jobs:
 
               - name: Run new container
                 run: |
-                  docker run -d -p 8080:80 --name static-site-container --restart unless-stopped ${{ env.IMAGE_NAME }}:latest
+                  docker run -d -p 8080:80 --name static-site-container --restart unless-stopped ${{ env.IMAGE_NAME }}:latest 
